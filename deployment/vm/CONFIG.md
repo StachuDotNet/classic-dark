@@ -80,6 +80,6 @@ which in production is on the `classic-data` disk.
 | `provision.sh` | machine type, disk size, region, snapshot schedule, backup retention, firewall rules, service account roles; `VM=` picks the name (`classic`, `classic-staging`) |
 | `startup.sh` | what happens at boot: data disk, docker, the repo checkout, secrets, systemd units |
 | `firewall.sh` | the host firewall (ARCHITECTURE.md); `PUBLIC_IP=` off GCE |
-| `classic*.service`, `classic-backup.timer` | start order, the backup time (07:00 UTC) |
+| `classic*.service`, `classic-backup.timer`, `classic-trace-gc.timer` | start order, the backup time (07:00 UTC), the trace cleanup time (05:30 UTC) |
 | instance metadata `classic-repo` | repo URL to check out (default: github.com/darklang/classic-dark) |
 | instance metadata `classic-heartbeat-url` | BetterUptime heartbeat pinged after each backup |

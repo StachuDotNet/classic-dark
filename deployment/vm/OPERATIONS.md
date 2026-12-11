@@ -85,6 +85,32 @@ auto-deleted), else create `classic-data` from the latest snapshot first.
 Test a restore now and then (into a scratch database, or a staging VM): a backup that's never
 been restored isn't proven.
 
+## Trace cleanup
+
+Nothing in the app deletes old traces, so `classic-trace-gc.timer` runs `host/trace-gc.sh --delete`
+nightly at 05:30 UTC (before the backup). The rule: everything from the last 7 days stays, and so do
+each handler's, function's and cron's newest 10 traces, however old. That's a superset of what the
+editor shows (its newest 10 per handler and function) and of what the cron checker reads (each
+cron's latest run). It covers `stored_events_v2`, `function_arguments`, `function_results_v3` and
+`cron_records`; never `user_data`, `traces_v0` or anything else. The rule is in `postgres/trace-gc.sql`,
+and it refuses to run with fewer than 7 days or 10 traces.
+
+- `host/trace-gc.sh` alone counts what it would delete and changes nothing.
+- It works one canvas per transaction, so stopping it part-way is fine.
+- It does nothing while the cutover's copy-back is recording (`copyback_log` exists).
+- `postgres/trace-gc-test.sh` (any machine with Docker) checks that everything the editor and cron
+  checker read is identical before and after a cleanup.
+
+Deleted rows' space is reused for new rows, so the database stops growing, but the files don't
+shrink. To give space back (e.g. once, after the first cleanup of years of history), rewrite the
+tables. `VACUUM FULL` locks each table while it runs, so only do it in standby or behind the
+maintenance page:
+```
+dc exec postgres sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -c "VACUUM (FULL, ANALYZE) function_results_v3"'
+```
+(and the same for the other three tables). It needs free disk about the size of the table's
+remaining data.
+
 ## Alerts
 
 - **BetterUptime HTTP monitors** on `https://darklang.com/login` and a builtwithdark canvas:

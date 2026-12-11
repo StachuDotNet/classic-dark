@@ -84,7 +84,7 @@ fi
 # 5. Units (from the checkout), then start everything.
 cp host/*.service host/*.timer /etc/systemd/system/
 systemctl daemon-reload
-systemctl enable classic-firewall.service classic.service classic-backup.timer
+systemctl enable classic-firewall.service classic.service classic-backup.timer classic-trace-gc.timer
 # restart, not just start: re-running this script (to pick up changed secrets) must reach the apps
 systemctl restart classic-firewall.service classic.service
-systemctl start classic-backup.timer
+systemctl start classic-backup.timer classic-trace-gc.timer
