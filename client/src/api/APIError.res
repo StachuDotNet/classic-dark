@@ -53,8 +53,15 @@ let shouldRollbar = (e: t): bool =>
   | Http.NetworkError => // Don't rollbar if the internet is down
     false
   | Http.BadStatus(response) =>
+    switch response.status.code {
     // Don't rollbar if you aren't logged in
-    response.status.code != 401
+    | 401 => false
+    // Gateway errors come from the load balancer or proxy (or the maintenance page), not from
+    // Dark's code: server-side monitoring sees them, and the editor polls every second, so each
+    // open tab would report every poll until it's fixed
+    | 502 | 503 | 504 => false
+    | _ => true
+    }
   | Http.Aborted => // Don't rollbar if the client aborted the request
     false
   }
